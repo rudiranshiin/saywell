@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Saywell — Direction C Prototype (Theatre Promptbook · Unapproved)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,30,400..600;1,9..144,30,400..500&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      /* Direction C — Theatre Promptbook (Provisional tokens; WCAG AA contrast checked) */
+      --bg-canvas: #fbfbf9;
+      --bg-surface: #f3f1ec;
+      --bg-card: #ffffff;
+      --border-hairline: #dfdbd2;
+      --border-strong: #b5afa4;
+
+      --ink-primary: #172230;
+      --ink-secondary: #475261;
+      --ink-muted: #5c6674;
+
+      /* Primary practice / recording accent (5.6:1 white on accent; 5.4:1 accent on canvas) */
+      --accent-practice: #a6441e;
+      --accent-practice-hover: #8d3817;
+      --accent-practice-tint: #fbf1ec;
+
+      /* Strictly reserved for opt-in Literary register context */
+      --accent-literary: #5b3a4e;
+      --accent-literary-tint: #f6f0f4;
+
+      /* Semantic states (distinct from brand accent) */
+      --status-error: #9e2a2b;
+      --status-error-bg: #fdf4f4;
+      --status-error-border: #e5b8b8;
+
+      --status-success: #255c45;
+      --status-success-bg: #f1f7f4;
+      --status-success-border: #b8d8c8;
+
+      --focus-ring: #172230;
+
+      --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+      --font-body: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-pill: 999px;
+
+      --space-1: 0.25rem;
+      --space-2: 0.5rem;
+      --space-3: 0.75rem;
+      --space-4: 1rem;
+      --space-5: 1.5rem;
+      --space-6: 2rem;
+      --space-7: 3rem;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      color: var(--ink-primary);
+      background: #e9e6df;
+      line-height: 1.55;
+    }
+
+    /* Disposable review toolbar (not part of the real app UI) */
+    .review-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #172230;
+      color: #fbfbf9;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+      border-bottom: 1px solid #2b3a4d;
+    }
+
+    .review-bar__meta {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .review-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: #2b3a4d;
+      color: #e6e2d8;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .review-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .review-group {
+      display: inline-flex;
+      background: #223041;
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .review-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #d6dce4;
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      padding: 0.35rem 0.65rem;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .review-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .review-btn[aria-pressed="true"] {
+      background: #fbfbf9;
+      color: #172230;
+      font-weight: 600;
+    }
+
+    .review-btn:focus-visible {
+      outline: 2px solid #fbfbf9;
+      outline-offset: 2px;
+    }
+
+    /* Preview stage wrapper (simulates desktop vs 390px mobile frame) */
+    .stage-wrap {
+      padding: 1.5rem 1rem 3rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-frame {
+      width: 100%;
+      max-width: 1180px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      box-shadow: 0 12px 36px rgba(23, 34, 48, 0.08);
+      overflow: hidden;
+      min-height: 760px;
+    }
+
+    .app-frame.is-mobile {
+      max-width: 390px;
+      min-height: 780px;
+      border-radius: 18px;
+      border-width: 2px;
+      border-color: #c9c4b9;
+    }
+
+    /* Saywell Application Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 1rem 1.75rem;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+    }
+
+    .app-frame.is-mobile .app-header {
+      padding: 0.875rem 1.125rem;
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--ink-primary);
+    }
+
+    .wordmark__name {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 500;
+      font-variation-settings: "opsz" 24, "SOFT" 30;
+      letter-spacing: -0.015em;
+    }
+
+    .wordmark__sub {
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+    }
+
+    .app-frame.is-mobile .wordmark__sub {
+      display: none;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .nav-link {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      padding: 0.35rem 0.6rem;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+    }
+
+    .nav-link:hover {
+      color: var(--ink-primary);
+      background: var(--bg-surface);
+    }
+
+    .nav-link:focus-visible,
+    button:focus-visible,
+    textarea:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.35rem;
+      height: 1.35rem;
+      padding: 0 0.35rem;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    /* Step progress line */
+    .step-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 0.65rem 1.75rem;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 0.875rem;
+      color: var(--ink-secondary);
+    }
+
+    .app-frame.is-mobile .step-strip {
+      padding: 0.6rem 1.125rem;
+      font-size: 0.8125rem;
+    }
+
+    .step-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .step-dot {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+      background: #d2cdc2;
+    }
+
+    .step-dot.is-done {
+      background: var(--ink-primary);
+    }
+
+    .step-dot.is-active {
+      background: var(--accent-practice);
+      width: 28px;
+    }
+
+    .app-frame.is-mobile .step-dot {
+      width: 11px;
+    }
+
+    .app-frame.is-mobile .step-dot.is-active {
+      width: 18px;
+    }
+
+    /* Main Asymmetric Editorial Grid (Desktop 12-col equivalent -> Mobile stack) */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+      gap: 0;
+      min-height: 640px;
+    }
+
+    .app-frame.is-mobile .workspace {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left Rail: Scene Cue Band (Direction C Signature) */
+    .cue-rail {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-hairline);
+      padding: 1.75rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .app-frame.is-mobile .cue-rail {
+      border-right: 0;
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 1.125rem;
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 860px) {
+      .cue-rail {
+        border-right: 0;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+    }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 0.35rem;
+    }
+
+    .scene-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 500;
+      line-height: 1.2;
+      font-variation-settings: "opsz" 32, "SOFT" 30;
+      margin: 0;
+      color: var(--ink-primary);
+    }
+
+    .app-frame.is-mobile .scene-title {
+      font-size: 1.25rem;
+    }
+
+    .cue-meta {
+      margin: 0;
+      padding: 0.9rem 0;
+      border-top: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.55rem;
+    }
+
+    .app-frame.is-mobile .cue-meta {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      padding: 0.65rem 0;
+    }
+
+    .cue-meta__row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .cue-meta dt {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .cue-meta dd {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .app-frame.is-mobile .cue-meta dd {
+      font-size: 0.85rem;
+    }
+
+    .scene-brief {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    .rail-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1rem;
+    }
+
+    .rail-box__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .rail-box__title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+
+    .privacy-note {
+      font-size: 0.8125rem;
+      color: var(--ink-secondary);
+      margin: 0;
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-start;
+    }
+
+    .privacy-note svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--ink-muted);
+    }
+
+    /* Main Stage */
+    .main-stage {
+      padding: 2rem 2.25rem 2.5rem;
+      max-width: 720px;
+      width: 100%;
+    }
+
+    .app-frame.is-mobile .main-stage {
+      padding: 1.25rem 1.125rem 2rem;
+      max-width: 100%;
+    }
+
+    .prompt-quote {
+      border-left: 3px solid var(--ink-primary);
+      padding: 0.25rem 0 0.25rem 1.15rem;
+      margin: 0 0 1.5rem;
+    }
+
+    .prompt-quote__label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin: 0 0 0.35rem;
+    }
+
+    .prompt-quote__text {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 400;
+      line-height: 1.45;
+      font-variation-settings: "opsz" 24, "SOFT" 30;
+      margin: 0;
+      color: var(--ink-primary);
+    }
+
+    .app-frame.is-mobile .prompt-quote__text {
+      font-size: 1.125rem;
+    }
+
+    .instruction-copy {
+      font-size: 0.96875rem;
+      color: var(--ink-secondary);
+      margin: 0 0 1.5rem;
+    }
+
+    /* Recording Stage */
+    .record-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .app-frame.is-mobile .record-panel {
+      padding: 1.125rem;
+    }
+
+    .record-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--status-success);
+    }
+
+    .status-dot.is-live {
+      background: var(--accent-practice);
+    }
+
+    .timer-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    /* Functional level bar (static in resting state; reduced motion safe) */
+    .level-meter {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 0.25rem;
+    }
+
+    .level-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border-hairline);
+    }
+
+    .level-bar.is-lit {
+      background: var(--accent-practice);
+      height: 14px;
+    }
+
+    .level-bar.is-mid {
+      background: #cf8a6f;
+      height: 9px;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .app-frame.is-mobile .action-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .btn {
+      appearance: none;
+      font-family: var(--font-body);
+      font-size: 0.96875rem;
+      font-weight: 600;
+      line-height: 1.2;
+      padding: 0.75rem 1.25rem;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-practice);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-practice-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-surface);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      border-color: transparent;
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+
+    .btn-ghost:hover {
+      color: var(--ink-primary);
+      background: var(--bg-surface);
+    }
+
+    .btn-save {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      font-size: 0.875rem;
+      padding: 0.45rem 0.85rem;
+      min-height: 36px;
+    }
+
+    .btn-save[aria-pressed="true"] {
+      background: var(--status-success-bg);
+      border-color: var(--status-success-border);
+      color: var(--status-success);
+    }
+
+    /* Register Lenses (Direction C Signature) */
+    .lenses-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .lenses-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-heading {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .lens-tabs {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+      max-width: 100%;
+    }
+
+    .app-frame.is-mobile .lens-tabs {
+      width: 100%;
+    }
+
+    .lens-tab {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      min-height: 38px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .app-frame.is-mobile .lens-tab {
+      flex: 1;
+      padding: 0.45rem 0.45rem;
+      font-size: 0.8125rem;
+    }
+
+    .lens-tab[aria-selected="true"] {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 2px rgba(23, 34, 48, 0.08);
+    }
+
+    .lens-tab--literary[aria-selected="true"] {
+      color: var(--accent-literary);
+    }
+
+    .lens-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 1.35rem 1.4rem;
+    }
+
+    .lens-card.is-literary {
+      border-color: #d6c3ce;
+      background: var(--accent-literary-tint);
+    }
+
+    .app-frame.is-mobile .lens-card {
+      padding: 1.1rem;
+    }
+
+    .lens-card__top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .register-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .register-tag--literary {
+      background: var(--accent-literary);
+      border-color: var(--accent-literary);
+      color: #ffffff;
+    }
+
+    .phrasing-line {
+      font-family: var(--font-display);
+      font-size: 1.325rem;
+      line-height: 1.45;
+      font-weight: 400;
+      font-variation-settings: "opsz" 26, "SOFT" 30;
+      color: var(--ink-primary);
+      margin: 0 0 1rem;
+    }
+
+    .app-frame.is-mobile .phrasing-line {
+      font-size: 1.125rem;
+    }
+
+    .phrase-highlight {
+      background: var(--accent-practice-tint);
+      border-bottom: 2px solid #d99b82;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .is-literary .phrase-highlight {
+      background: #eadce4;
+      border-bottom-color: #9e758d;
+    }
+
+    .meaning-note {
+      font-size: 0.925rem;
+      color: var(--ink-secondary);
+      margin: 0;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .social-warning {
+      margin-top: 0.85rem;
+      padding: 0.7rem 0.9rem;
+      background: #ffffff;
+      border-left: 3px solid var(--accent-literary);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.875rem;
+      color: var(--ink-primary);
+    }
+
+    /* Coaching notes (1-2 concise items, never a wall) */
+    .coaching-block {
+      margin-bottom: 1.5rem;
+    }
+
+    .praise-line {
+      font-size: 0.96875rem;
+      color: var(--status-success);
+      background: var(--status-success-bg);
+      border: 1px solid var(--status-success-border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.9rem;
+      margin: 0 0 0.9rem;
+    }
+
+    .notes-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .notes-list li {
+      padding: 0.75rem 0.95rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      font-size: 0.9375rem;
+      color: var(--ink-primary);
+    }
+
+    .notes-list strong {
+      color: var(--ink-primary);
+    }
+
+    /* Audio Players (Explicitly labelled: Your recording vs AI reference audio) */
+    .audio-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.85rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .audio-strip__meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 180px;
+    }
+
+    .audio-strip__label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .audio-strip__sub {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .audio-track {
+      flex: 1;
+      min-width: 120px;
+      height: 6px;
+      background: #dad5cb;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .audio-track__fill {
+      width: 34%;
+      height: 100%;
+      background: var(--ink-primary);
+    }
+
+    /* Editable transcript */
+    .transcript-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .transcript-input {
+      width: 100%;
+      font-family: var(--font-body);
+      font-size: 0.96875rem;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.8rem;
+      resize: vertical;
+    }
+
+    .transcript-scroll {
+      max-height: 150px;
+      overflow-y: auto;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.9rem;
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      color: var(--ink-primary);
+    }
+
+    /* Calm Failure Alerts */
+    .alert-box {
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+      border: 1px solid var(--status-error-border);
+      background: var(--status-error-bg);
+      color: var(--ink-primary);
+      margin-bottom: 1.25rem;
+    }
+
+    .alert-box__head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      color: var(--status-error);
+      margin: 0 0 0.4rem;
+    }
+
+    .alert-box p {
+      margin: 0 0 0.5rem;
+      font-size: 0.9375rem;
+      color: var(--ink-primary);
+    }
+
+    .alert-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .fallback-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .view-panel[hidden] {
+      display: none;
+    }
+
+    .proto-footer {
+      padding: 0.85rem 1.75rem;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .app-frame.is-mobile .proto-footer {
+      padding: 0.75rem 1.125rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Disposable prototype inspection controls -->
+  <div class="review-bar" role="region" aria-label="Prototype inspection controls">
+    <div class="review-bar__meta">
+      <span class="review-badge">Disposable Static Prototype · Unapproved</span>
+      <span>Direction C: <strong>Theatre Promptbook</strong> (Fraunces + Source Sans 3)</span>
+    </div>
+    <div class="review-controls">
+      <div class="review-group" role="group" aria-label="Viewport size">
+        <button type="button" class="review-btn" data-viewport="desktop" aria-pressed="true">Desktop (1180px)</button>
+        <button type="button" class="review-btn" data-viewport="mobile" aria-pressed="false">Mobile (390px)</button>
+      </div>
+      <div class="review-group" role="group" aria-label="Representative state">
+        <button type="button" class="review-btn" data-state="prompt" aria-pressed="false">1. Prompt &amp; Speak</button>
+        <button type="button" class="review-btn" data-state="review" aria-pressed="true">2. Review &amp; Lenses</button>
+        <button type="button" class="review-btn" data-state="mic-denied" aria-pressed="false">3. Mic Denied</button>
+        <button type="button" class="review-btn" data-state="provider-error" aria-pressed="false">4. Provider Failure</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="appFrame" class="app-frame">
+      <!-- App Header -->
+      <header class="app-header">
+        <a href="#main-content" class="wordmark">
+          <span class="wordmark__name">Saywell</span>
+          <span class="wordmark__sub">Spoken English Studio</span>
+        </a>
+        <nav class="header-nav" aria-label="Primary">
+          <button type="button" class="nav-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Phrase bank
+            <span class="count-pill" id="phraseCount">4</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Step Progress -->
+      <div class="step-strip" aria-live="polite">
+        <span id="stepLabel">Step 4 of 7 · Review &amp; Coaching</span>
+        <div class="step-dots" aria-hidden="true" id="stepDots">
+          <span class="step-dot is-done"></span>
+          <span class="step-dot is-done"></span>
+          <span class="step-dot is-done"></span>
+          <span class="step-dot is-active"></span>
+          <span class="step-dot"></span>
+          <span class="step-dot"></span>
+          <span class="step-dot"></span>
+        </div>
+      </div>
+
+      <!-- Main Workspace -->
+      <div class="workspace">
+        <!-- Left Rail: Scene Cue Band (Consistent Signature Across States) -->
+        <aside class="cue-rail" aria-label="Scene context">
+          <div>
+            <p class="eyebrow">Scene Cue · Original Situation</p>
+            <h1 class="scene-title">Turning down a Friday add-on</h1>
+          </div>
+
+          <dl class="cue-meta">
+            <div class="cue-meta__row">
+              <dt>Who</dt>
+              <dd>A teammate you respect</dd>
+            </div>
+            <div class="cue-meta__row">
+              <dt>Tone</dt>
+              <dd>Warm, firm, unhurried</dd>
+            </div>
+            <div class="cue-meta__row">
+              <dt>Goal</dt>
+              <dd>Say no without sounding brusque</dd>
+            </div>
+          </dl>
+
+          <p class="scene-brief">
+            It’s 4:30 pm on Friday. A colleague pops over asking if you can review a long deck before Monday morning. You already have a full evening and need to decline cleanly while offering a Monday slot.
+          </p>
+
+          <!-- Original take stays visible in rail during Review / Error states -->
+          <div class="rail-box" id="railTakeBox">
+            <div class="rail-box__head">
+              <h2 class="rail-box__title">Your recording · Take 1</h2>
+              <span class="timer-readout">00:08</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:0.65rem;">
+              <button type="button" class="btn btn-secondary" style="padding:0.35rem 0.7rem; min-height:36px; font-size:0.85rem;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                Replay yours
+              </button>
+              <div class="audio-track" aria-hidden="true"><div class="audio-track__fill" style="width:100%; background:#8f9aa8;"></div></div>
+            </div>
+            <label for="railTranscript" class="transcript-label">
+              <span>Transcript (editable)</span>
+            </label>
+            <textarea id="railTranscript" class="transcript-input" rows="3">Sorry, I can’t do it this weekend because I have plans, maybe I can look at it Monday morning.</textarea>
+          </div>
+
+          <p class="privacy-note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Your raw audio stays in memory only and is never stored by Saywell. Your own accent is always kept as yours.</span>
+          </p>
+        </aside>
+
+        <!-- Main Practice Stage -->
+        <main id="main-content" class="main-stage">
+          <!-- STATE 1: PROMPT & RESPOND -->
+          <section id="view-prompt" class="view-panel" hidden aria-label="Prompt and respond">
+            <div class="prompt-quote">
+              <p class="prompt-quote__label">Your colleague says:</p>
+              <p class="prompt-quote__text">“Any chance you could give this client deck a thorough read over the weekend? I’d love your eye on it before Monday’s call.”</p>
+            </div>
+
+            <p class="instruction-copy">
+              Respond aloud first in your own words—before seeing any model phrasing. Aim for one or two natural sentences.
+            </p>
+
+            <div class="record-panel">
+              <div class="record-status-row">
+                <span class="status-chip">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  Microphone ready · macOS Chrome
+                </span>
+                <span class="timer-readout">00:00 / 01:30 max</span>
+              </div>
+
+              <div class="level-meter" aria-hidden="true">
+                <span class="level-bar"></span><span class="level-bar"></span><span class="level-bar is-mid"></span>
+                <span class="level-bar is-lit"></span><span class="level-bar is-lit"></span><span class="level-bar is-mid"></span>
+                <span class="level-bar"></span><span class="level-bar"></span><span class="level-bar"></span>
+                <span class="level-bar"></span><span class="level-bar"></span><span class="level-bar"></span>
+                <span class="level-bar"></span><span class="level-bar"></span><span class="level-bar"></span>
+              </div>
+
+              <div class="action-row">
+                <button type="button" class="btn btn-primary">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                  </svg>
+                  Start recording
+                </button>
+                <button type="button" class="btn btn-secondary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                    <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path>
+                  </svg>
+                  Type instead
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- STATE 2: REVIEW, COACHING & REGISTER LENSES -->
+          <section id="view-review" class="view-panel" aria-label="Coaching and register lenses">
+            <div class="lenses-section">
+              <div class="lenses-header">
+                <h2 class="section-heading">Register Lenses</h2>
+                <div class="lens-tabs" role="tablist" aria-label="Choose speaking register">
+                  <button type="button" class="lens-tab" role="tab" id="tab-polished" aria-selected="true" aria-controls="panel-lens" data-lens="polished">Polished</button>
+                  <button type="button" class="lens-tab" role="tab" id="tab-everyday" aria-selected="false" aria-controls="panel-lens" data-lens="everyday">Everyday</button>
+                  <button type="button" class="lens-tab lens-tab--literary" role="tab" id="tab-literary" aria-selected="false" aria-controls="panel-lens" data-lens="literary">Literary (opt-in)</button>
+                </div>
+              </div>
+
+              <div id="panel-lens" class="lens-card" role="tabpanel" aria-labelledby="tab-polished">
+                <div class="lens-card__top">
+                  <span id="lensTag" class="register-tag">2 · Polished, expressive</span>
+                  <button type="button" id="savePhraseBtn" class="btn btn-save" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span id="savePhraseLabel">Save to phrase bank</span>
+                  </button>
+                </div>
+
+                <p id="lensLine" class="phrasing-line">
+                  “I’d <span class="phrase-highlight">love to help, though my weekend’s already spoken for</span>—how about I <span class="phrase-highlight">give it a proper look</span> first thing Monday?”
+                </p>
+
+                <p id="lensMeaning" class="meaning-note">
+                  <strong>Meaning check:</strong> Preserves your clear “no” and Monday offer, while softening the opening so it lands warmly rather than defensively.
+                </p>
+
+                <div id="lensSocialWarning" class="social-warning" hidden>
+                  <strong>Social context:</strong> Deliberately playful and theatrical—best saved for a colleague who enjoys dry humour. With someone stressed on a deadline, it could read as flippant or overly arch.
+                </div>
+              </div>
+            </div>
+
+            <!-- 1-2 Focused Coaching Notes -->
+            <div class="coaching-block">
+              <h2 class="section-heading" style="margin-bottom:0.65rem;">What works &amp; two options</h2>
+              <p class="praise-line">
+                <strong>Already clear:</strong> Your original answer is polite, direct, and gives a helpful alternative—nothing here is “wrong.”
+              </p>
+              <ul class="notes-list">
+                <li>
+                  <strong>“Already spoken for” instead of “I have plans”:</strong> A warm, natural British idiom that sets a boundary gracefully without inviting follow-up questions about your weekend.
+                </li>
+                <li>
+                  <strong>“Give it a proper look” instead of “maybe I can look at it”:</strong> Swapping hesitant “maybe” for a confident commitment reassures your colleague that you still care about the work.
+                </li>
+              </ul>
+            </div>
+
+            <!-- Clearly Labelled Reference Audio -->
+            <div class="audio-strip" role="region" aria-label="Reference audio player">
+              <button type="button" class="btn btn-secondary" style="padding:0.5rem 0.9rem; min-height:40px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                Listen
+              </button>
+              <div class="audio-strip__meta">
+                <span class="audio-strip__label">AI reference audio · Contemporary British English</span>
+                <span class="audio-strip__sub">Synthesised voice for cadence &amp; rhythm — not an accent score</span>
+              </div>
+              <div class="audio-track" aria-hidden="true"><div class="audio-track__fill"></div></div>
+              <span class="timer-readout">00:06</span>
+            </div>
+
+            <!-- Retry & Unseen Follow-up Actions -->
+            <div class="action-row">
+              <button type="button" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                Practise again (Take 2)
+              </button>
+              <button type="button" class="btn btn-secondary">
+                Try unseen follow-up
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </div>
+          </section>
+
+          <!-- STATE 3: STRESS STATE — MICROPHONE DENIED -->
+          <section id="view-mic-denied" class="view-panel" hidden aria-label="Microphone permission denied fallback">
+            <div class="prompt-quote">
+              <p class="prompt-quote__label">Your colleague says:</p>
+              <p class="prompt-quote__text">“Any chance you could give this client deck a thorough read over the weekend? I’d love your eye on it before Monday’s call.”</p>
+            </div>
+
+            <div class="alert-box" role="alert">
+              <p class="alert-box__head">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                  <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+                  <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+                </svg>
+                Microphone access is blocked in Chrome
+              </p>
+              <p>You can still complete this full session by typing below. To re-enable audio in macOS Chrome, click the tune/site-settings icon in the address bar, allow Microphone, and retry.</p>
+            </div>
+
+            <div class="record-panel">
+              <div class="record-status-row">
+                <span class="fallback-badge">Typing fallback · Speech unavailable</span>
+                <button type="button" class="btn btn-ghost" style="min-height:36px; padding:0.35rem 0.65rem; font-size:0.875rem;">Retry microphone</button>
+              </div>
+              <div>
+                <label for="typedFallback" class="transcript-label">
+                  <span>Type what you would say aloud</span>
+                  <span>0 / 1,500</span>
+                </label>
+                <textarea id="typedFallback" class="transcript-input" rows="4" placeholder="Write it the way you would actually speak, not as a formal email…"></textarea>
+              </div>
+              <div class="action-row">
+                <button type="button" class="btn btn-primary">Review &amp; get coaching</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- STATE 4: STRESS STATE — PROVIDER FAILURE & LONG UTTERANCE -->
+          <section id="view-provider-error" class="view-panel" hidden aria-label="Provider failure and long utterance recovery">
+            <div class="alert-box" role="alert">
+              <p class="alert-box__head">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                Coaching service temporarily unreachable (HTTP 503)
+              </p>
+              <p>No feedback was generated—Saywell never substitutes placeholder suggestions when the provider fails. Your recording and transcript are safe below.</p>
+            </div>
+
+            <div class="record-panel" style="margin-bottom:1.25rem;">
+              <div class="record-status-row">
+                <span class="status-chip">Your preserved transcript (long utterance · 01:12)</span>
+                <span class="timer-readout">842 chars</span>
+              </div>
+              <div class="transcript-scroll" tabindex="0" aria-label="Preserved long transcript">
+                Ah, sorry, I really appreciate you thinking of me for this deck, and I know Monday’s client call is a big one for the team. The honest truth is I’ve got family visiting from out of town starting tonight, and I promised myself I wouldn’t open my laptop over the weekend so I can actually be present with them. I don’t want to say yes and then skim through forty slides late Sunday night and miss something important. What I can do, though, is block out the first forty-five minutes on Monday morning at eight-thirty, read it properly with fresh eyes, and send you sharp notes well before your ten o’clock meeting. Would that still give you enough time to adjust the final slides, or should we ask Claire if she has a spare half hour before she logs off today?
+              </div>
+              <div class="action-row">
+                <button type="button" class="btn btn-primary">Retry coaching request</button>
+                <button type="button" class="btn btn-secondary">Edit transcript first</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="proto-footer">
+        <span>Static layout sample — no backend or external API connected.</span>
+        <span>Typography: Fraunces + Source Sans 3 (SIL OFL 1.1) · Reduced-motion safe</span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const frame = document.getElementById("appFrame");
+      const railTakeBox = document.getElementById("railTakeBox");
+      const stepLabel = document.getElementById("stepLabel");
+      const stepDots = document.getElementById("stepDots");
+
+      const stateMeta = {
+        prompt: {
+          label: "Step 1 of 7 · Original turn",
+          activeIdx: 0,
+          showRailTake: false,
+        },
+        review: {
+          label: "Step 4 of 7 · Review & Coaching",
+          activeIdx: 3,
+          showRailTake: true,
+        },
+        "mic-denied": {
+          label: "Step 2 of 7 · Typing fallback",
+          activeIdx: 1,
+          showRailTake: false,
+        },
+        "provider-error": {
+          label: "Step 4 of 7 · Provider error (preserved)",
+          activeIdx: 3,
+          showRailTake: true,
+        },
+      };
+
+      function setDots(activeIdx) {
+        const dots = stepDots.querySelectorAll(".step-dot");
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle("is-done", idx < activeIdx);
+          dot.classList.toggle("is-active", idx === activeIdx);
+        });
+      }
+
+      document.querySelectorAll("[data-viewport]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-viewport");
+          frame.classList.toggle("is-mobile", mode === "mobile");
+          document.querySelectorAll("[data-viewport]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+        });
+      });
+
+      document.querySelectorAll("[data-state]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-state");
+          document.querySelectorAll("[data-state]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          document.querySelectorAll(".view-panel").forEach((panel) => {
+            panel.hidden = panel.id !== "view-" + target;
+          });
+          const meta = stateMeta[target];
+          stepLabel.textContent = meta.label;
+          setDots(meta.activeIdx);
+          railTakeBox.hidden = !meta.showRailTake;
+        });
+      });
+
+      const lenses = {
+        polished: {
+          tag: "2 · Polished, expressive",
+          isLiterary: false,
+          html: "“I’d <span class=\"phrase-highlight\">love to help, though my weekend’s already spoken for</span>—how about I <span class=\"phrase-highlight\">give it a proper look</span> first thing Monday?”",
+          meaning: "<strong>Meaning check:</strong> Preserves your clear “no” and Monday offer, while softening the opening so it lands warmly rather than defensively.",
+          warning: false,
+        },
+        everyday: {
+          tag: "1 · Natural everyday",
+          isLiterary: false,
+          html: "“I won’t be able to get to it over the weekend, I’m afraid—<span class=\"phrase-highlight\">I can take a proper look</span> first thing Monday if that still helps.”",
+          meaning: "<strong>Meaning check:</strong> Keeps your exact practical boundary with relaxed, unforced everyday phrasing (“I’m afraid” softens without over-apologising).",
+          warning: false,
+        },
+        literary: {
+          tag: "3 · Deliberately literary (opt-in)",
+          isLiterary: true,
+          html: "“Much as I’d hate to leave you in the lurch, <span class=\"phrase-highlight\">my weekend is already fiercely spoken for</span>—shall I <span class=\"phrase-highlight\">lend it a fresh pair of eyes</span> at nine on Monday?”",
+          meaning: "<strong>Meaning check:</strong> Adds playful dramatic warmth (“fiercely spoken for”), shifting the tone into light theatrical wit.",
+          warning: true,
+        },
+      };
+
+      const lensCard = document.getElementById("panel-lens");
+      const lensTag = document.getElementById("lensTag");
+      const lensLine = document.getElementById("lensLine");
+      const lensMeaning = document.getElementById("lensMeaning");
+      const lensSocialWarning = document.getElementById("lensSocialWarning");
+
+      document.querySelectorAll("[data-lens]").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const key = tab.getAttribute("data-lens");
+          const data = lenses[key];
+          document.querySelectorAll("[data-lens]").forEach((t) => {
+            t.setAttribute("aria-selected", String(t === tab));
+          });
+          lensCard.setAttribute("aria-labelledby", tab.id);
+          lensCard.classList.toggle("is-literary", data.isLiterary);
+          lensTag.textContent = data.tag;
+          lensTag.classList.toggle("register-tag--literary", data.isLiterary);
+          lensLine.innerHTML = data.html;
+          lensMeaning.innerHTML = data.meaning;
+          lensSocialWarning.hidden = !data.warning;
+        });
+      });
+
+      const saveBtn = document.getElementById("savePhraseBtn");
+      const saveLabel = document.getElementById("savePhraseLabel");
+      const phraseCount = document.getElementById("phraseCount");
+      saveBtn.addEventListener("click", () => {
+        const next = saveBtn.getAttribute("aria-pressed") !== "true";
+        saveBtn.setAttribute("aria-pressed", String(next));
+        saveLabel.textContent = next ? "Saved to phrase bank" : "Save to phrase bank";
+        phraseCount.textContent = next ? "5" : "4";
+      });
+    })();
+  </script>
+</body>
+</html>
